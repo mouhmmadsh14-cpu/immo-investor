@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Immobilien-Investment-Rechner</title>
+<meta name="theme-color" content="#ff4a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Immo-Investor">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool for property investors, dense and exact
+   IDEA an annual-report page for one property: the wealth it builds over the years
+   PICTURE a 30-year chart: value line, debt shrinking as grey mass, equity as one solid vermilion mass between
+   COLOUR white / night #120d0b, black ink, vermilion #ff4a1c as the equity mass, grey for debt
+   TYPE Sofia Sans Condensed 800 for titles and figures + Instrument Sans for text
+   LAYOUT laptop: inputs column left, finding + figures + chart right; phone: title, chart, figures, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111111,#f4ece8);--mute:light-dark(#5d5d5d,#b3a8a2);--rule:light-dark(#dcdcdc,#3a2f2a);--panel:light-dark(#f4f4f2,#1c1512);--acc:#ff4a1c;--debt:light-dark(#c9c9c6,#4a3f3a);--neg:light-dark(#b42318,#ff8a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
+h2{font-size:32px;margin-bottom:6px}
+h3{font-size:16px;margin:18px 0 4px}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding-top:env(safe-area-inset-top,0px)}
+header .wrap{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;justify-content:space-between;padding-block:8px}
+nav{margin-left:auto}
+.brand{font:800 22px/1 "Sofia Sans Condensed",sans-serif;display:flex;gap:10px;align-items:center}
+.brand i{display:inline-block;width:18px;height:18px;background:var(--acc)}
+.brand small{font:400 13px "Instrument Sans",sans-serif;color:var(--mute)}
+nav{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+nav a{color:var(--ink);text-decoration:none;padding:10px 10px;border-radius:6px;font-weight:500}
+nav a:hover{background:var(--panel)}
+.main{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.inputs{background:var(--panel);border-radius:10px;padding:18px}
+.inputs fieldset{border:0;margin:0 0 14px;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.inputs legend{font-weight:600;padding:0 0 6px;font-size:15px;grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:2px}
+.f.w{grid-column:1/-1}
+.f label{font-size:13px;color:var(--mute);line-height:1.25}
+.u{display:flex;align-items:center;background:var(--bg);border:1px solid var(--rule);border-radius:6px}
+.u:focus-within{outline:2px solid var(--acc);outline-offset:1px}
+.u input,.u select{flex:1;width:100%;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;padding:9px 8px;min-height:42px;font-variant-numeric:tabular-nums}
+.u input:focus,.u select:focus{outline:none}
+.u span{padding-right:8px;color:var(--mute);font-size:13px;white-space:nowrap}
+.loan{border-top:1px solid var(--rule);padding-top:10px}
+.loan .hd{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.loan .hd b{font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+label.btnlike{display:inline-flex;align-items:center;font-weight:600;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ink);cursor:pointer}
+label.btnlike:focus-within{outline:2px solid var(--acc)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:hover{opacity:.88}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,nav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sub{color:var(--mute);margin:10px 0 0;max-width:72ch}
+.sub b{color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));border-top:2px solid var(--ink);margin-top:20px}
+.kpi{padding:10px 12px 12px 0;border-bottom:1px solid var(--rule)}
+.kpi small{display:block;font-size:13px;color:var(--mute)}
+.kpi .big{font-size:clamp(24px,2.6vw,32px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.neg{color:var(--neg)}
+.fig{position:relative;height:clamp(300px,38vw,420px);margin-top:18px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+svg text{font:13px "Instrument Sans",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.read{font-size:14px;color:var(--mute);min-height:1.6em;margin-top:6px;font-variant-numeric:tabular-nums}
+.read b{color:var(--ink);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:28px}
+.check{list-style:none;margin:8px 0 0;padding:0}
+.check li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;padding:9px 0;border-bottom:1px solid var(--rule);align-items:baseline}
+.check .m{font-weight:800;font-family:"Sofia Sans Condensed",sans-serif;font-size:18px}
+.check .warn{color:var(--acc)}
+.check em{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}
+.nk div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.nk div.tot{border-bottom:2px solid var(--ink);font-weight:600}
+.nk span:last-child{white-space:nowrap}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th{font-weight:600;border-bottom:2px solid var(--ink);vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td.wrapc{white-space:normal;min-width:12em}
+tr.hl td{background:var(--panel);font-weight:600}
+tfoot td{font-weight:600;border-top:2px solid var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;min-width:150px}
+.bar i{display:block;height:14px;background:var(--acc)}
+.bar i.n{background:var(--neg)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:10px;max-width:760px;margin-top:12px}
+.note{font-size:13px;color:var(--mute);margin-top:10px;max-width:90ch}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.on{opacity:1}
+textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:8px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.result{order:-1}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.inputs{padding:14px}.brand small{display:none}header .wrap{gap:2px 8px;padding-block:6px}.brand{font-size:19px}nav{order:3;margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}nav a{padding:8px 9px;flex:none}#pdf{flex:none;min-height:38px}html{scroll-padding-top:100px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-block:0"><div class="wrap">
+  <div class="brand"><i></i>Immo-Investor <small id="sync">Lokal gespeichert</small></div>
+  <nav><a href="#analyse">Analyse</a><a href="#szenarien">Szenarien</a><a href="#jahre">Jahre</a><a href="#portfolio">Portfolio</a></nav><button type="button" class="acc sm" id="pdf">PDF-Exposé</button>
+</div></header>
+
+<section class="band" id="analyse"><div class="wrap main">
+  <form class="inputs" id="form" autocomplete="off"></form>
+  <div class="result">
+    <h1 id="title">Objektanalyse</h1>
+    <p class="sub" id="sub"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Vermögensentwicklung über 30 Jahre"></svg></div>
+    <div class="read" id="read"></div>
+    <div class="two">
+      <div><h2>Prüfliste</h2><ul class="check" id="check"></ul></div>
+      <div><h2>Investition & Finanzierung</h2><div class="nk" id="nk"></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="szenarien" style="background:var(--panel)"><div class="wrap">
+  <h2>Szenarien</h2>
+  <p class="sub" style="margin-top:0" id="ssub">Wie robust ist das Objekt, wenn Zinsen steigen, Mieter fehlen oder die Miete gedeckelt wird?</p>
+  <div class="ctl" id="sctl"></div>
+  <div class="scroll"><table id="stab"></table></div>
+</div></section>
+
+<section class="band" id="jahre"><div class="wrap">
+  <h2>Jahresübersicht</h2>
+  <p class="sub" style="margin-top:0">Cashflow, Tilgung aller Darlehen und Steuereffekt Jahr für Jahr. Hervorgehoben: Ende der Zinsbindung und Verkaufsjahr.</p>
+  <div class="scroll"><table id="tab"></table></div>
+</div></section>
+
+<section class="band" id="portfolio" style="background:var(--panel)"><div class="wrap">
+  <h2>Portfolio</h2>
+  <p class="sub" style="margin-top:0" id="psub"></p>
+  <div class="row"><button type="button" id="save">Aktuelles Objekt speichern</button><button type="button" class="ghost" id="bak">Backup als Datei sichern</button><label class="ghost btnlike" for="bakin">Backup laden</label><input type="file" id="bakin" accept=".json,application/json" hidden><button type="button" class="ghost" id="copy">Als JSON kopieren</button></div>
+  <div class="scroll"><table id="ptab"></table></div>
+  <details><summary>Portfolio aus JSON importieren</summary>
+    <textarea id="imp" placeholder='[{"name":"ETW Musterstraße","preis":200000}]'></textarea>
+    <div class="row"><button type="button" class="ghost" id="doimp">Importieren</button></div>
+  </details>
+  <p class="note">Objekte mit „Beispiel“ im Namen und die KfW-Konditionen sind Beispieldaten. Ihre Daten werden in Ihrem Claude-Konto privat synchronisiert (nur Sie sehen sie), als iPhone-App nur auf dem Gerät: sichern Sie dort regelmäßig mit „Backup als Datei sichern“ (z. B. in iCloud Drive).</p>
+  <p class="note">Vereinfachte Modellrechnung, keine Steuer- oder Anlageberatung. AfA auf Gebäudeanteil inkl. anteiliger Nebenkosten. Degressive AfA 5 % nach § 7 Abs. 5a EStG (Nutzungsdauer 33⅓ Jahre, Wechsel zur linearen AfA). Sonder-AfA § 7b EStG: Bauantrag 2023 bis 9/2029, Effizienzhaus 40 mit QNG, Baukosten bis 5.200 €/m², Bemessung bis 4.000 €/m², Erwerb im Fertigstellungsjahr, 10 Jahre Vermietung. Denkmal-AfA § 7i/§ 7h: 9 % für 8 Jahre, 7 % für 4 Jahre auf begünstigte Sanierungskosten mit Bescheinigung. 15-%-Regel (§ 6 Abs. 1 Nr. 1a EStG): Instandsetzung in den ersten 3 Jahren über 15 % (netto) der Gebäude-Anschaffungskosten wird abgeschrieben, sonst sofort oder nach § 82b EStDV verteilt auf 2 bis 5 Jahre abziehbar. Grunderwerbsteuer Stand 2026. Verkauf nach 10 Jahren steuerfrei (§ 23 EStG).</p>
+</div></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const LAND={BW:['Baden-Württemberg',5],BY:['Bayern',3.5],BE:['Berlin',6],BB:['Brandenburg',6.5],HB:['Bremen',5.5],HH:['Hamburg',5.5],HE:['Hessen',6],MV:['Mecklenburg-Vorpommern',6],NI:['Niedersachsen',5],NW:['Nordrhein-Westfalen',6.5],RP:['Rheinland-Pfalz',5],SL:['Saarland',6.5],SN:['Sachsen',5.5],ST:['Sachsen-Anhalt',5],SH:['Schleswig-Holstein',6.5],TH:['Thüringen',5]};
+const F=[
+ ['Objekt',[['name','Bezeichnung','',0,'text'],['preis','Kaufpreis','€',1000],['flaeche','Wohnfläche','m²',1],['land','Bundesland (Grunderwerbsteuer)','',0,'land'],['makler','Makler','%',0.01],['notar','Notar & Grundbuch','%',0.1]]],
+ ['Sanierung',[['reno','Instandsetzung (brutto)','€',1000],['renoV','Sofortabzug verteilen','Jahre',1],['denk','Denkmal-/Sanierungsanteil § 7i/7h','€',1000],['denkBT','Denkmalanteil im Kaufvertrag?','',0,[['1','Ja, Bauträger (Kaufnebenkosten darauf)'],['0','Nein, eigene Sanierung nach Kauf']]]]],
+ ['Miete & Bewirtschaftung',[['miete','Kaltmiete','€/Mon.',10],['hg','Nicht umlagef. Kosten','€/Mon.',5],['ihr','Instandhaltung','€/m²·J',0.5],['ausfall','Mietausfallwagnis','%',0.5]]],
+ ['Finanzierung',[['ek','Eigenkapital','€',1000],['zins','Sollzins Bank','%',0.05],['tilg','Anfangstilgung','%',0.1],['bindung','Zinsbindung','Jahre',1],['anschluss','Anschlusszins','%',0.1]]],
+ ['Steuer & Abschreibung',[['afam','AfA-Methode','',0,[['lin','Linear (Satz unten)'],['deg','Degressiv 5 % (Neubau ab 10/2023)']]],['s7b','Sonder-AfA § 7b (Neubau-Mietwohnung)','',0,[['0','Nein'],['1','Ja: 5 % in den ersten 4 Jahren']]],['geb','Gebäudeanteil','%',1],['afa','AfA-Satz linear','%',0.5],['st','Grenzsteuersatz','%',1]]],
+ ['Prognose',[['mietst','Mietsteigerung','% p.a.',0.1],['kostst','Kostensteigerung','% p.a.',0.1],['wertst','Wertsteigerung','% p.a.',0.1],['halte','Haltedauer','Jahre',1]]]
+];
+const LF=[['name','Bezeichnung','',0,'text'],['betrag','Betrag','€',1000],['zins','Sollzins','%',0.05],['tilg','Tilgung','%',0.1],['frei','Tilgungsfrei','Jahre',1],['bindung','Zinsbindung','Jahre',1],['anschluss','Anschlusszins','%',0.1]];
+const KFW={name:'KfW 297/298 Klimafreundlicher Neubau',betrag:100000,zins:2.3,tilg:3,frei:2,bindung:10,anschluss:4};
+const PRIV={name:'Privatdarlehen',betrag:20000,zins:5,tilg:5,frei:0,bindung:10,anschluss:5};
+const SC0={dz:1,leer:3,bremse:10};
+const SAMPLE={name:'ETW Leipzig-Gohlis (Beispiel)',preis:245000,flaeche:68,reno:8000,renoV:1,denk:0,denkBT:'1',land:'SN',makler:3.57,notar:2,miete:980,hg:95,ihr:12,ausfall:2,ek:45000,zins:3.6,tilg:2,bindung:10,anschluss:4.2,geb:75,afa:2,afam:'lin',s7b:'0',st:42,mietst:1.5,kostst:2,wertst:1.5,halte:15,loans:[],sc:SC0};
+const SEED=[SAMPLE,
+ {...SAMPLE,name:'MFH Chemnitz, 6 WE (Beispiel)',preis:520000,flaeche:410,reno:40000,miete:3950,hg:260,ihr:11,ausfall:4,ek:110000,zins:3.7,tilg:2,afa:2,geb:80},
+ {...SAMPLE,name:'Neubau-ETW Potsdam, EH40 (Beispiel)',preis:375000,flaeche:72,reno:0,land:'BB',makler:0,notar:2,miete:1290,hg:60,ihr:6,ausfall:2,ek:70000,zins:3.5,tilg:2,geb:85,afa:3,afam:'deg',s7b:'1',loans:[{...KFW}]},
+ {...SAMPLE,name:'Denkmal Görlitz, Bauträger (Beispiel)',preis:120000,denk:180000,denkBT:'1',flaeche:78,reno:0,miete:820,hg:80,ihr:10,ek:40000,geb:70,afa:2.5},
+ {...SAMPLE,name:'ETW Dortmund-Hörde (Beispiel)',preis:159000,flaeche:54,reno:0,land:'NW',miete:690,hg:70,ihr:12,ek:30000,zins:3.5,tilg:2.5,geb:70}];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const norm=o=>({...SAMPLE,...o,loans:Array.isArray(o&&o.loans)?o.loans.map(l=>({...PRIV,...l})):[],sc:{...SC0,...(o&&o.sc)}});
+let P=norm(store.get('immo-p',{}));
+let PF=(store.get('immo-pf',null)||SEED).map(norm);
+if(store.get('immo-v',0)<3){for(const s of SEED)if(!PF.some(o=>o.name===s.name))PF.push(norm(s));store.set('immo-v',3);store.set('immo-pf',PF)}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf0=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0}),nf1=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}),nf2=new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur=v=>(v<0?'−':'')+nf0.format(Math.abs(Math.round(v)))+' €';
+const pct=(v,d=1)=>v==null||!isFinite(v)?'–':(v<0?'−':'')+(d==2?nf2:nf1).format(Math.abs(v*100))+' %';
+const cls=v=>v<0?' class="neg"':'';
+const keur=v=>Math.abs(v)>=1e6?nf1.format(v/1e6)+' Mio.':nf0.format(v/1000)+' T';
+
+/* ---------- model ---------- */
+function sim(L,N){
+  let debt=Math.max(0,+L.betrag||0);const ann=debt*((+L.zins||0)+(+L.tilg||0))/1200,out=[];
+  for(let y=1;y<=N;y++){
+    const z=(y<=(+L.bindung||0)?+L.zins||0:+L.anschluss||0)/1200;let zi=0,ti=0,ra=0;
+    for(let m=0;m<12;m++){if(debt<=0.005)break;const i=debt*z;let r=y<=(+L.frei||0)?i:Math.min(Math.max(ann,i+debt*0.0005),debt+i);zi+=i;ti+=r-i;ra+=r;debt-=r-i}
+    debt=Math.max(0,debt);out.push({zi,ti,ra,debt});
+  }
+  return out;
+}
+function calc(p){
+  const n=k=>+p[k]||0,N=30;
+  const grest=(LAND[p.land]||LAND.NW)[1],denk=n('denk'),bt=p.denkBT!='0';
+  const kp=n('preis')+(bt?denk:0),preis=n('preis');
+  const nkG=kp*grest/100,nkM=kp*n('makler')/100,nkN=kp*n('notar')/100,nk=nkG+nkM+nkN,nkR=kp?nk/kp:0,reno=n('reno');
+  const invest=kp+nk+reno+(bt?0:denk),ek=n('ek');
+  const extra=(p.loans||[]).reduce((s,l)=>s+(+l.betrag||0),0);
+  const bank=Math.max(0,invest-ek-extra);
+  const L=[{name:'Bankdarlehen',betrag:bank,zins:n('zins'),tilg:n('tilg'),frei:0,bindung:n('bindung'),anschluss:n('anschluss')},...(p.loans||[])];
+  const S=L.map(l=>sim(l,N)),loan=L.reduce((s,l)=>s+(+l.betrag||0),0);
+  const rate=S.reduce((s,a)=>s+a[0].ra,0)/12;
+  const gebAK=preis*(1+nkR)*n('geb')/100,renoN=reno/1.19,ahk=renoN>0.15*gebAK;
+  const afaB=gebAK+(ahk?reno:0),afaR=n('afa')/100,st=n('st')/100;
+  const denkB=denk*(1+(bt?nkR:0));
+  const deg=p.afam=='deg',bkqm=afaB/(n('flaeche')||1),ok7b=bkqm<=5200,s7b=p.s7b=='1'&&ok7b;
+  const base7b=s7b?Math.min(afaB,4000*n('flaeche')):0,ND=deg?100/3:(afaR>0?1/afaR:50);
+  const rv=Math.min(5,Math.max(1,Math.round(n('renoV'))||1));
+  const mst=p.mietCap!=null?Math.min(n('mietst'),p.mietCap):n('mietst');
+  const yrs=[];let cum=0,afaSum=0,rest=afaB,sw=false,sum7b=0,sumDenk=0,erhSum=0;
+  for(let y=1;y<=N;y++){
+    let zi=0,ti=0,ra=0,debt=0;S.forEach(a=>{zi+=a[y-1].zi;ti+=a[y-1].ti;ra+=a[y-1].ra;debt+=a[y-1].debt});
+    let miete=n('miete')*12*(1+mst/100)**(y-1)*(1-n('ausfall')/100);
+    if(y==1&&p.leer)miete*=Math.max(0,1-p.leer/12);
+    const kost=(n('hg')*12+n('ihr')*n('flaeche'))*(1+n('kostst')/100)**(y-1);
+    const remN=Math.max(1,ND-(y-1));let nm;
+    if(deg){const lin=rest/remN;if(!sw&&lin>rest*0.05)sw=true;nm=sw?lin:rest*0.05}
+    else nm=s7b&&y>4?rest/remN:afaB*afaR;
+    const son=s7b&&y<=4?base7b*0.05:0;
+    const a1=Math.max(0,Math.min(rest,nm+son)),a7b=Math.min(son,a1);rest-=a1;sum7b+=a7b;
+    const ad=y<=8?denkB*0.09:y<=12?denkB*0.07:0;sumDenk+=ad;
+    const afa=a1+ad;afaSum+=afa;
+    const erh=!ahk&&y<=rv?reno/rv:0;erhSum+=erh;
+    const erg=miete-kost-zi-afa-erh,steuer=erg*st,cfv=miete-kost-ra,cfn=cfv-steuer;cum+=cfn;
+    const wert=(preis+denk)*(1+n('wertst')/100)**y;
+    yrs.push({y,miete,kost,zi,ti,ra,debt,afa,a7b,ad,erh,afaSum,erg,steuer,cfv,cfn,cum,wert,verm:wert-debt});
+  }
+  const H=Math.min(Math.max(1,Math.round(n('halte'))),N),h=yrs[H-1],y1=yrs[0];
+  const gain=h.wert-(invest-h.afaSum-(ahk?0:reno)),saleTax=H<10&&gain>0?gain*st:0;
+  const flows=[-ek,...yrs.slice(0,H).map(r=>r.cfn)];flows[H]+=h.wert-h.debt-saleTax;
+  const npv=r=>flows.reduce((s,f,i)=>s+f/(1+r)**i,0);
+  let irr=null,lo=-0.99,hi=5;if(ek>0&&npv(lo)*npv(hi)<0){for(let i=0;i<200;i++){const m=(lo+hi)/2;npv(lo)*npv(m)<=0?hi=m:lo=m}irr=(lo+hi)/2}
+  const B=Math.min(Math.max(1,n('bindung')),N),bind=yrs[B-1];
+  const cf10=yrs.slice(0,10).reduce((s,r)=>s+r.cfn,0)/120;
+  const loans=L.map((l,i)=>({...l,rate:S[i][0].ra/12,restB:S[i][Math.min(Math.max(1,+l.bindung||1),N)-1].debt}));
+  return {p,grest,kp,preis,denk,denkB,nkG,nkM,nkN,nk,reno,renoN,gebAK,ahk,rv,erhSum,invest,ek,bank,loan,loans,rate,afaB,deg,bkqm,ok7b,s7b,base7b,sum7b,sumDenk,yrs,H,h,y1,irr,saleTax,bind,cf10,
+    brutto:n('miete')*12/kp,faktor:kp/(n('miete')*12||1),netto:(y1.miete-y1.kost)/invest,
+    ekr:ek>0?(y1.cfn+y1.ti)/ek:null,dscr:(y1.miete-y1.kost)/(y1.ra||1),ltv:loan/(kp||1),qm:kp/(n('flaeche')||1),mqm:n('miete')/(n('flaeche')||1)};
+}
+function scenarios(p){
+  const sc={...SC0,...p.sc},dz=+sc.dz||0,lm=+sc.leer||0,br=(+sc.bremse||0)/100;
+  const up=(q,d)=>({...q,zins:(+q.zins||0)+d,anschluss:(+q.anschluss||0)+d,loans:(q.loans||[]).map(l=>({...l,zins:(+l.zins||0)+d,anschluss:(+l.anschluss||0)+d}))});
+  const upA=(q,d)=>({...q,anschluss:(+q.anschluss||0)+d,loans:(q.loans||[]).map(l=>({...l,anschluss:(+l.anschluss||0)+d}))});
+  const bremse=q=>({...q,miete:(+q.miete||0)*(1-br),mietCap:1});
+  const D=[
+    ['Basis','Ihre Eingaben',p],
+    [`Zins +${nf1.format(dz)} %`,'Alle Darlehen und Anschlusszinsen höher',up(p,dz)],
+    [`Anschlusszins +${nf1.format(dz*2)} %`,'Refinanzierung nach der Zinsbindung teurer',upA(p,dz*2)],
+    [`Leerstand ${nf0.format(lm)} Monate`,'Im ersten Jahr, danach Mietausfall +3 %',{...p,leer:lm,ausfall:(+p.ausfall||0)+3}],
+    [`Mietpreisbremse −${nf0.format(br*100)} %`,'Miete gesenkt, Steigerung max. 1 % p.a.',bremse(p)],
+    ['Wert stagniert','Wertsteigerung 0 %',{...p,wertst:0}],
+    ['Stresstest','Alles zusammen',{...bremse(up(p,dz)),leer:lm,ausfall:(+p.ausfall||0)+3,wertst:0}]
+  ];
+  return D.map(([t,d,q])=>({t,d,r:calc(q)}));
+}
+
+/* ---------- form ---------- */
+const fld=([k,l,u,s,t],pre)=>{
+  const id=pre+k;
+  if(Array.isArray(t))return `<div class="f w"><label for="${id}">${l}</label><div class="u"><select id="${id}">${t.map(([v,x])=>`<option value="${v}">${x}</option>`).join('')}</select></div></div>`;
+  const ctl=t=='land'?`<select id="${id}">${Object.entries(LAND).map(([c,[nm,v]])=>`<option value="${c}">${nm} (${nf1.format(v)} %)</option>`).join('')}</select>`
+    :t=='text'?`<input id="${id}" type="text">`:`<input id="${id}" type="number" inputmode="decimal" step="${s}" min="0">`;
+  return `<div class="f${t?' w':''}"><label for="${id}">${l}</label><div class="u">${ctl}${u?`<span>${u}</span>`:''}</div></div>`;
+};
+$('form').innerHTML=F.map(([g,fs])=>`<fieldset><legend>${g}</legend>${fs.map(f=>fld(f,'i-')).join('')}</fieldset>${g=='Finanzierung'?'<div id="loans"></div><div class="row" style="margin:-4px 0 18px"><button type="button" class="ghost sm" id="addKfw">+ KfW-Darlehen</button><button type="button" class="ghost sm" id="addPriv">+ Weiteres Darlehen</button></div>':''}`).join('')
+ +`<div class="row"><button type="button" id="save2">Ins Portfolio</button><button type="button" class="ghost" id="reset">Beispiel laden</button></div>`;
+const keys=F.flatMap(g=>g[1].map(f=>f[0]));
+function renderLoans(){
+  $('loans').innerHTML=P.loans.map((l,i)=>`<fieldset class="loan"><div class="hd"><b>Darlehen ${i+2}</b><button type="button" class="ghost sm" data-rm="${i}">Entfernen</button></div>${LF.map(f=>fld(f,`l-${i}-`)).join('')}</fieldset>`).join('');
+  P.loans.forEach((l,i)=>LF.forEach(([k])=>{$(`l-${i}-${k}`).value=l[k]??''}));
+}
+const fill=()=>{keys.forEach(k=>{$('i-'+k).value=P[k]??''});renderLoans();fillSc()};
+$('form').addEventListener('input',e=>{
+  const id=e.target.id,v=e.target.type=='number'?(e.target.value===''?0:+e.target.value):e.target.value;
+  if(id.startsWith('i-')){const k=id.slice(2);if(!keys.includes(k))return;P[k]=v}
+  else if(id.startsWith('l-')){const [,i,k]=id.split('-');if(!P.loans[+i])return;P.loans[+i][k]=v}
+  else return;
+  persist();render();
+});
+$('form').addEventListener('click',e=>{const b=e.target.closest('button[data-rm]');if(!b)return;P.loans.splice(+b.dataset.rm,1);renderLoans();persist();render()});
+$('form').addEventListener('submit',e=>e.preventDefault());
+$('addKfw').onclick=()=>{P.loans.push({...KFW});renderLoans();persist();render();toast('KfW-Darlehen hinzugefügt (Beispielkonditionen)')};
+$('addPriv').onclick=()=>{P.loans.push({...PRIV});renderLoans();persist();render()};
+$('reset').onclick=()=>{P=norm(SAMPLE);fill();persist();render();toast('Beispielobjekt geladen')};
+
+/* scenario controls */
+const SCF=[['dz','Zinsschock','%',0.25],['leer','Leerstand','Monate',1],['bremse','Mietpreisbremse: Abschlag','%',1]];
+$('sctl').innerHTML=SCF.map(f=>fld(f,'s-')).join('');
+const fillSc=()=>SCF.forEach(([k])=>{$('s-'+k).value=P.sc[k]});
+$('sctl').addEventListener('input',e=>{const k=e.target.id.slice(2);P.sc[k]=e.target.value===''?0:+e.target.value;persist();renderSc()});
+
+/* ---------- render ---------- */
+let R=null,hov=null;
+function render(){
+  R=calc(P);const {y1,h,H}=R;
+  $('title').textContent=`${P.name||'Objekt'}: ${eur(h.verm)} Vermögen nach ${H} Jahren`;
+  const cfm=y1.cfn/12;
+  $('sub').innerHTML=(cfm<0?`Im ersten Jahr zahlen Sie nach Steuer <b class="neg">${eur(-cfm)} pro Monat</b> zu`:`Im ersten Jahr bleiben nach Steuer <b>${eur(cfm)} pro Monat</b> übrig`)+`, bei einer Rate von <b>${eur(R.rate)}</b>${R.loans.length>1?` für ${R.loans.length} Darlehen`:''}. Die Eigenkapitalrendite über ${H} Jahre (IRR, inkl. Verkauf) liegt bei <b>${pct(R.irr)}</b>.`;
+  const K=[['Cashflow vor Steuer',eur(y1.cfv/12),y1.cfv,'pro Monat'],['Cashflow nach Steuer',eur(cfm),cfm,'pro Monat'],['Bruttomietrendite',pct(R.brutto,2)],['Nettomietrendite',pct(R.netto,2)],['Kaufpreisfaktor',nf1.format(R.faktor)+'-fach'],['EK-Rendite Jahr 1',pct(R.ekr),R.ekr,'inkl. Tilgung'],['Eigenkapital-IRR',pct(R.irr),R.irr],['Restschuld nach '+(+P.bindung)+' J.',eur(R.bind.debt)]];
+  $('kpis').innerHTML=K.map(([l,v,s,x])=>`<div class="kpi"><small>${l}${x?' '+x:''}</small><div class="big"${cls(s)}>${v}</div></div>`).join('');
+  $('check').innerHTML=checks(R).map(([c,t,v])=>`<li><span class="m ${c}">${c=='ok'?'✓':'!'}</span><span>${t}</span><em>${v}</em></li>`).join('');
+  const nkRows=[['Kaufpreis'+(R.denk&&P.denkBT!='0'?' inkl. Denkmalanteil':''),R.kp],[`Grunderwerbsteuer ${nf1.format(R.grest)} %`,R.nkG],['Makler',R.nkM],['Notar & Grundbuch',R.nkN],['Instandsetzung',R.reno]];
+  if(R.denk&&P.denkBT=='0')nkRows.push(['Denkmal-Sanierung',R.denk]);
+  $('nk').innerHTML=nkRows.map(([l,v])=>`<div><span>${l}</span><span>${eur(v)}</span></div>`).join('')
+    +`<div class="tot"><span>Gesamtinvestition</span><span>${eur(R.invest)}</span></div><div><span>Eigenkapital</span><span>${eur(R.ek)}</span></div>`
+    +R.loans.map(l=>`<div><span>${esc(l.name||'Darlehen')}, ${nf2.format(+l.zins||0)} %</span><span>${eur(+l.betrag||0)}</span></div>`).join('')
+    +`<div class="tot"><span>Rate gesamt pro Monat</span><span>${eur(R.rate)}</span></div>`
+    +`<p class="note">${eur(R.qm)}/m² Kaufpreis, ${nf2.format(R.mqm)} €/m² Kaltmiete. Abschreibung im 1. Jahr ${eur(y1.afa)}${R.s7b?`, davon § 7b ${eur(y1.a7b)}`:''}${R.denk?`, davon Denkmal ${eur(y1.ad)}`:''}${y1.erh?`, dazu Erhaltungsaufwand ${eur(y1.erh)}`:''}.</p>`;
+  const hd=['Jahr','Miete','Kosten','Zinsen','Tilgung','Restschuld','AfA','Erhaltung','Steuer','CF n. St.','Wert','Vermögen'];
+  $('tab').innerHTML=`<thead><tr>${hd.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${R.yrs.map(r=>`<tr${r.y==+P.bindung||r.y==H?' class="hl"':''}><td>${r.y}</td><td>${eur(r.miete)}</td><td>${eur(r.kost)}</td><td>${eur(r.zi)}</td><td>${eur(r.ti)}</td><td>${eur(r.debt)}</td><td>${eur(r.afa)}</td><td>${eur(r.erh)}</td><td${cls(-r.steuer)}>${eur(-r.steuer)}</td><td${cls(r.cfn)}>${eur(r.cfn)}</td><td>${eur(r.wert)}</td><td>${eur(r.verm)}</td></tr>`).join('')}</tbody>`;
+  draw();renderSc();renderPF();
+}
+function checks(R){
+  const {y1,H}=R,cfm=y1.cfn/12;
+  const C=[
+    [R.faktor<=22?'ok':'warn',`Kaufpreisfaktor ${R.faktor<=22?'im grünen Bereich':'hoch'}`,nf1.format(R.faktor)+' (Ziel ≤ 22)'],
+    [y1.cfn>=0?'ok':'warn',`Cashflow nach Steuer ${y1.cfn>=0?'positiv':'negativ'}`,eur(cfm)+'/Mon.'],
+    [R.dscr>=1.2?'ok':'warn','Schuldendienstdeckung (DSCR)',nf2.format(R.dscr)+' (Ziel ≥ 1,2)'],
+    [R.ltv<=1?'ok':'warn','Beleihung zum Kaufpreis',pct(R.ltv,0)+(R.ltv>1?' (Vollfinanzierung)':'')],
+    [R.bind.debt<=R.loan*0.8?'ok':'warn','Entschuldung bis Zinsbindungsende',pct(R.loan?1-R.bind.debt/R.loan:1,0)+' getilgt'],
+    [R.saleTax>0?'warn':'ok',H<10?'Verkauf innerhalb Spekulationsfrist':'Verkauf steuerfrei nach 10 Jahren',R.saleTax>0?eur(R.saleTax)+' Steuer':'0 €']
+  ];
+  if(R.reno>0)C.push(R.ahk?['warn','15-%-Regel überschritten: Instandsetzung wird abgeschrieben, nicht sofort abgezogen',`${eur(R.renoN)} netto > ${eur(0.15*R.gebAK)}`]
+    :['ok',`15-%-Regel eingehalten: Sofortabzug${R.rv>1?` verteilt auf ${R.rv} Jahre (§ 82b)`:''}`,`${eur(R.renoN)} netto ≤ ${eur(0.15*R.gebAK)}`]);
+  if(R.denk>0)C.push(['ok','Denkmal-AfA: 9 % für 8 Jahre, 7 % für 4 Jahre',eur(R.denkB)+' in 12 J.']);
+  if(P.s7b=='1'){
+    C.push([R.ok7b?'ok':'warn',R.ok7b?'Baukostengrenze § 7b eingehalten':'Baukostengrenze § 7b überschritten: keine Sonder-AfA',eur(R.bkqm)+'/m² (max. 5.200)']);
+    if(R.s7b)C.push(['ok',`Sonder-AfA gesamt, Basis gedeckelt auf ${eur(R.base7b)}`,eur(R.sum7b)+' in 4 J.']);
+    if(R.s7b&&H<10)C.push(['warn','§ 7b verlangt 10 Jahre Vermietung: Verkauf vorher kostet die Sonder-AfA',`Verkauf J. ${H}`]);
+  }
+  if(R.deg)C.push(['ok','Degressive AfA mit Wechsel zur linearen AfA, sobald günstiger',eur(y1.afa-y1.a7b-y1.ad)+' im 1. J.']);
+  return C;
+}
+function renderSc(){
+  const S=scenarios(P),b=S[0].r,mx=Math.max(0.01,...S.map(s=>Math.abs(s.r.irr||0)));
+  const worst=S.slice(1,6).reduce((a,s)=>(s.r.irr??-9)<(a.r.irr??-9)?s:a,S[1]);
+  $('ssub').textContent=`Im Stresstest sinkt die Eigenkapitalrendite von ${pct(b.irr)} auf ${pct(S[6].r.irr)}, der Cashflow nach Steuer auf ${eur(S[6].r.y1.cfn/12)} pro Monat. Größtes Einzelrisiko: ${worst.t}.`;
+  $('stab').innerHTML=`<thead><tr><th>Szenario</th><th>CF n. St. J. 1</th><th>Ø CF n. St. J. 1–10</th><th>Restschuld J. ${+P.bindung}</th><th>Vermögen J. ${b.H}</th><th>EK-IRR</th><th style="text-align:left">Vergleich</th></tr></thead><tbody>${S.map((s,i)=>{const r=s.r,w=Math.abs(r.irr||0)/mx*100;
+    return `<tr${i==0?' class="hl"':''}><td class="wrapc"><b>${s.t}</b><br><small style="color:var(--mute)">${s.d}</small></td><td${cls(r.y1.cfn)}>${eur(r.y1.cfn/12)}</td><td${cls(r.cf10)}>${eur(r.cf10)}</td><td>${eur(r.bind.debt)}</td><td>${eur(r.h.verm)}</td><td${cls(r.irr)}>${pct(r.irr)}</td><td><div class="bar"><i class="${(r.irr||0)<0?'n':''}" style="width:${w.toFixed(1)}%"></i></div></td></tr>`}).join('')}</tbody>`;
+}
+
+/* ---------- chart ---------- */
+const s=$('chart');
+function series(R){return [{y:0,wert:R.preis+R.denk,debt:R.loan,cum:0,verm:R.preis+R.denk-R.loan},...R.yrs]}
+function draw(){
+  if(!R)return;const W=s.clientWidth,Ht=s.clientHeight;if(!W)return;
+  const nar=W<520,m={l:nar?50:56,r:nar?12:120,t:14,b:28};
+  const Y=series(R),N=Y.length-1,mx=Math.max(...Y.map(d=>d.wert),...Y.map(d=>d.debt)),mn=Math.min(0,...Y.map(d=>d.cum));
+  const st=[25e3,50e3,1e5,2e5,25e4,5e5,1e6,2e6,5e6].find(v=>(mx-mn)/v<=(nar?5:7))||1e7;
+  const top=Math.ceil(mx/st)*st,bot=Math.floor(mn/st)*st;
+  const x=i=>m.l+i/N*(W-m.l-m.r),y=v=>m.t+(top-v)/(top-bot||1)*(Ht-m.t-m.b);
+  const pts=f=>Y.map((d,i)=>`${x(i).toFixed(1)},${y(f(d)).toFixed(1)}`);
+  let g='';
+  for(let v=bot;v<=top+1;v+=st)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v==0?'var(--mute)':'var(--rule)'}"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${keur(v)}</text>`;
+  for(let i=0;i<=N;i+=nar?10:5)g+=`<text x="${x(i)}" y="${Ht-8}" text-anchor="middle">${i==0?'Kauf':'J. '+i}</text>`;
+  g+=`<polygon points="${pts(d=>d.wert).join(' ')} ${pts(d=>Math.min(d.debt,d.wert)).reverse().join(' ')}" fill="var(--acc)"/>`;
+  g+=`<polygon points="${pts(d=>d.debt).join(' ')} ${x(N)},${y(0)} ${x(0)},${y(0)}" fill="var(--debt)"/>`;
+  g+=`<polyline points="${pts(d=>d.wert).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  g+=`<polyline points="${pts(d=>d.cum).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  const vl=(i,t)=>i>0&&i<=N?`<line x1="${x(i)}" x2="${x(i)}" y1="${m.t}" y2="${y(bot)}" stroke="var(--ink)" stroke-dasharray="2 3"/>${nar?'':`<text x="${x(i)+5}" y="${m.t+12}">${t}</text>`}`:'';
+  g+=vl(+P.bindung,'Zinsbindung');if(R.H!=+P.bindung)g+=vl(R.H,'Verkauf');
+  if(!nar){const L=[[Y[N].wert,'Immobilienwert'],[(Y[N].wert+Y[N].debt)/2,'Eigenkapital'],[Y[N].debt,'Restschuld'],[Y[N].cum,'kum. Cashflow']].map(([v,t])=>({py:y(v),t})).sort((a,b)=>a.py-b.py);
+    for(let i=1;i<L.length;i++)if(L[i].py-L[i-1].py<17)L[i].py=L[i-1].py+17;
+    g+=L.map(l=>`<text x="${W-m.r+8}" y="${l.py+4}">${l.t}</text>`).join('')}
+  const hi=hov??R.H,d=Y[hi];
+  g+=`<circle cx="${x(hi)}" cy="${y(d.wert)}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/><circle cx="${x(hi)}" cy="${y(d.debt)}" r="4" fill="var(--ink)"/>`;
+  s.innerHTML=g;
+  $('read').innerHTML=`<b>${hi==0?'Kauf':'Jahr '+hi}</b>: Wert ${eur(d.wert)}, Restschuld ${eur(d.debt)}, Eigenkapital im Objekt <b>${eur(d.verm)}</b>, kumulierter Cashflow n. St. ${eur(d.cum)}${nar?'':'. Rot: Eigenkapital, grau: Restschuld, gestrichelt: kumulierter Cashflow.'}`;
+  s.onpointermove=e=>{const b=s.getBoundingClientRect(),c=Math.min(N,Math.max(0,Math.round((e.clientX-b.left-m.l)/(W-m.l-m.r)*N)));if(c!==hov){hov=c;draw()}};
+  s.onpointerleave=()=>{hov=null;draw()};
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+/* ---------- portfolio ---------- */
+function renderPF(){
+  const rows=PF.map(o=>({o,r:calc(o)}));
+  const t={kp:0,miete:0,cf:0,debt:0,verm:0};
+  rows.forEach(({o,r})=>{t.kp+=r.kp;t.miete+=+o.miete||0;t.cf+=r.y1.cfn/12;t.debt+=r.loan;t.verm+=r.yrs[9].verm});
+  $('psub').textContent=PF.length?`${PF.length} Objekte, ${eur(t.kp)} Kaufpreis, ${eur(t.miete*12)} Jahreskaltmiete, ${eur(t.cf)} Cashflow nach Steuer pro Monat.`:'Noch keine Objekte gespeichert.';
+  $('ptab').innerHTML=PF.length?`<thead><tr><th>Objekt</th><th>Kaufpreis</th><th>Kaltmiete</th><th>Faktor</th><th>Brutto</th><th>CF n. St./Mon.</th><th>Darlehen</th><th>EK-IRR</th><th>Vermögen J. 10</th><th></th></tr></thead><tbody>${rows.map(({o,r},i)=>`<tr><td>${esc(o.name||'Objekt')}</td><td>${eur(r.kp)}</td><td>${eur(+o.miete||0)}</td><td>${nf1.format(r.faktor)}</td><td>${pct(r.brutto,2)}</td><td${cls(r.y1.cfn)}>${eur(r.y1.cfn/12)}</td><td>${eur(r.loan)}</td><td${cls(r.irr)}>${pct(r.irr)}</td><td>${eur(r.yrs[9].verm)}</td><td><div class="row" style="margin:0;flex-wrap:nowrap"><button type="button" class="ghost sm" data-load="${i}">Laden</button><button type="button" class="ghost sm" data-del="${i}">Löschen</button></div></td></tr>`).join('')}</tbody><tfoot><tr><td>Summe</td><td>${eur(t.kp)}</td><td>${eur(t.miete)}</td><td>${nf1.format(t.kp/(t.miete*12||1))}</td><td>${pct(t.miete*12/(t.kp||1),2)}</td><td${cls(t.cf)}>${eur(t.cf)}</td><td>${eur(t.debt)}</td><td></td><td>${eur(t.verm)}</td><td></td></tr></tfoot>`:'';
+}
+let last=null;
+$('ptab').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.load){P=norm(PF[+b.dataset.load]);fill();persist();render();location.hash='analyse';toast('Objekt geladen')}
+  if(b.dataset.del){const i=+b.dataset.del;last=[i,PF[i]];PF.splice(i,1);persist();renderPF();toast('Gelöscht. Rückgängig mit Strg+Z')}});
+const save=()=>{const i=PF.findIndex(o=>o.name===P.name),c=JSON.parse(JSON.stringify(P));i>=0?PF[i]=c:PF.push(c);persist();renderPF();toast(i>=0?'Objekt aktualisiert':'Ins Portfolio übernommen')};
+$('save').onclick=save;$('save2').onclick=save;
+$('copy').onclick=async()=>{const j=JSON.stringify(PF,null,1);try{await navigator.clipboard.writeText(j);toast('JSON kopiert')}catch(e){$('imp').value=j;$('imp').closest('details').open=true;toast('Kopieren nicht erlaubt: JSON steht im Feld unten')}};
+$('doimp').onclick=()=>{try{const a=JSON.parse($('imp').value);if(!Array.isArray(a))throw 0;PF=a.filter(o=>o&&typeof o=='object').map(norm);persist();renderPF();toast(PF.length+' Objekte importiert')}catch(e){toast('Ungültiges JSON')}};
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2800)}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key=='z'&&last&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){PF.splice(last[0],0,last[1]);last=null;persist();renderPF();toast('Wiederhergestellt')}});
+
+/* ---------- storage + sync ---------- */
+let DB=null,writing=false,again=false,tSync;
+const syncEl=$('sync');
+function persist(){store.set('immo-p',P);store.set('immo-pf',PF);store.set('immo-ts',Date.now());clearTimeout(tSync);tSync=setTimeout(flush,1200)}
+async function flush(){
+  if(!DB)return;if(writing){again=true;return}
+  writing=true;syncEl.textContent='Speichere …';
+  try{await DB.set({p:JSON.parse(JSON.stringify(P)),pf:JSON.parse(JSON.stringify(PF)),ts:store.get('immo-ts',Date.now())});syncEl.textContent='Synchronisiert'}
+  catch(e){syncEl.textContent='Sync fehlgeschlagen, lokal gesichert'}
+  writing=false;if(again){again=false;flush()}
+}
+(async()=>{
+  try{
+    const c=window.claude;if(!c||!c.use){syncEl.textContent='Auf diesem Gerät gespeichert';return}
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    const uid=user?await user.id():null;
+    if(!db||!uid){syncEl.textContent='Auf diesem Gerät gespeichert';return}
+    DB=db.collection('data/users/'+uid).doc('state');syncEl.textContent='Synchronisiere …';
+    const to=setTimeout(()=>{syncEl.textContent='Sync nicht erreichbar, lokal gesichert'},10000);
+    DB.onSnapshot(snap=>{
+      if(!snap.metadata.fromCache){clearTimeout(to);syncEl.textContent='Synchronisiert'}
+      if(snap.metadata.hasPendingWrites)return;
+      const d=snap.exists?snap.data():null;
+      if(d&&d.p&&(+d.ts||0)>store.get('immo-ts',0)){
+        if(/INPUT|SELECT/.test(document.activeElement.tagName))return;
+        P=norm(d.p);PF=Array.isArray(d.pf)?d.pf.filter(o=>o&&typeof o=='object').map(norm):PF;
+        store.set('immo-p',P);store.set('immo-pf',PF);store.set('immo-ts',+d.ts);fill();render();
+      }else if(!d&&!snap.metadata.fromCache)flush();
+    },()=>{clearTimeout(to);syncEl.textContent='Sync nicht verfügbar, lokal gesichert'});
+  }catch(e){syncEl.textContent='Auf diesem Gerät gespeichert'}
+})();
+
+/* ---------- PDF-Exposé ---------- */
+let DL=null;(async()=>{try{DL=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}})();
+let jsLoad=null;const loadPdf=()=>jsLoad||(jsLoad=new Promise((ok,no)=>{if(window.jspdf)return ok();const sc=document.createElement('script');sc.src='jspdf.umd.min.js';sc.onload=ok;sc.onerror=()=>{jsLoad=null;no()};document.head.appendChild(sc)}));
+setTimeout(()=>loadPdf().catch(()=>{}),2500);
+const T=v=>String(v).replace(/−/g,'-').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/⅓/g,' 1/3').replace(/[  ]/g,' ').replace(/[–—]/g,'-').replace(/…/g,'...');
+function buildPdf(){
+  const {jsPDF}=window.jspdf,d=new jsPDF({unit:'mm',format:'a4'}),R=calc(P),S=scenarios(P),M=16,W=210-2*M;
+  const A=[255,74,28],INK=[17,17,17],GR=[110,110,110],RU=[215,215,215];
+  let y=0,page=1;
+  const font=(sz,b,c)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);d.setTextColor(...(c||INK))};
+  const foot=()=>{font(7.5,0,GR);d.text(T(`${P.name||'Objekt'} · Investitionsanalyse · Seite ${page}`),M,289);d.text(new Date().toLocaleDateString('de-DE'),210-M,289,{align:'right'})};
+  const newPage=()=>{foot();d.addPage();page++;y=18};
+  const need=h=>{if(y+h>280)newPage()};
+  const head=t=>{need(14);font(13,1);d.text(T(t),M,y);y+=2;d.setDrawColor(...INK);d.setLineWidth(.5);d.line(M,y,M+W,y);y+=5};
+  const table=(cols,rows,opt={})=>{
+    const fs=opt.fs||8.5,rh=opt.rh||5.6,ws=cols.map(c=>c[1]*W),xs=ws.map((w,i)=>M+ws.slice(0,i).reduce((a,b)=>a+b,0));
+    const hdr=()=>{font(fs,1);cols.forEach((c,i)=>d.text(T(c[0]),c[2]=='l'?xs[i]+1:xs[i]+ws[i]-1,y,{align:c[2]=='l'?'left':'right'}));y+=1.6;d.setDrawColor(...INK);d.setLineWidth(.3);d.line(M,y,M+W,y);y+=rh-1.4};
+    hdr();
+    rows.forEach((r,ri)=>{if(y+rh>282){newPage();hdr()}
+      const hl=opt.hl&&opt.hl(ri);if(hl){d.setFillColor(244,244,242);d.rect(M,y-rh+1.6,W,rh,'F')}
+      r.forEach((v,i)=>{const neg=String(v).startsWith('−');font(fs,hl||(opt.bold&&opt.bold(ri)),neg?[180,35,24]:INK);d.text(T(v),cols[i][2]=='l'?xs[i]+1:xs[i]+ws[i]-1,y,{align:cols[i][2]=='l'?'left':'right'})});
+      d.setDrawColor(...RU);d.setLineWidth(.15);d.line(M,y+1.6,M+W,y+1.6);y+=rh});
+    y+=4;
+  };
+  /* page 1 */
+  d.setFillColor(...A);d.rect(M,14,5,5,'F');font(10,1);d.text('Investitionsanalyse',M+8,18.2);font(9,0,GR);d.text(new Date().toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}),210-M,18.2,{align:'right'});
+  y=32;font(24,1);const tl=d.splitTextToSize(T(P.name||'Objekt'),W);d.text(tl,M,y);y+=tl.length*9;
+  font(11,0);const cfm=R.y1.cfn/12;
+  const fl=d.splitTextToSize(T(`${eur(R.h.verm)} Vermögen nach ${R.H} Jahren. Eigenkapitalrendite (IRR) ${pct(R.irr)}, Cashflow nach Steuer ${eur(cfm)} pro Monat im ersten Jahr, Gesamtinvestition ${eur(R.invest)} bei ${eur(R.ek)} Eigenkapital.`),W);d.text(fl,M,y);y+=fl.length*5+4;
+  const K=[['Kaufpreis',eur(R.kp)],['Kaltmiete / Monat',eur(+P.miete||0)],['Kaufpreisfaktor',nf1.format(R.faktor)],['Bruttomietrendite',pct(R.brutto,2)],['Nettomietrendite',pct(R.netto,2)],['CF n. St. / Monat',eur(cfm)],['EK-Rendite (IRR)',pct(R.irr)],['DSCR',nf2.format(R.dscr)]];
+  d.setDrawColor(...INK);d.setLineWidth(.6);d.line(M,y,M+W,y);
+  K.forEach(([l,v],i)=>{const cx=M+(i%4)*(W/4),cy=y+6+Math.floor(i/4)*15;font(8,0,GR);d.text(T(l),cx,cy);font(15,1,String(v).startsWith('−')?[180,35,24]:INK);d.text(T(v),cx,cy+7)});
+  y+=34;d.setDrawColor(...RU);d.setLineWidth(.2);d.line(M,y-2,M+W,y-2);
+  /* chart */
+  font(11,1);d.text('Vermögensaufbau über 30 Jahre',M,y+4);y+=8;
+  const Y=series(R),N=30,ch=72,cl=M+16,cw=W-16-26,mx=Math.max(...Y.map(q=>q.wert),...Y.map(q=>q.debt)),mn=Math.min(0,...Y.map(q=>q.cum));
+  const stp=[25e3,50e3,1e5,2e5,25e4,5e5,1e6,2e6,5e6].find(v=>(mx-mn)/v<=6)||1e7,top=Math.ceil(mx/stp)*stp,bot=Math.floor(mn/stp)*stp;
+  const X=i=>cl+i/N*cw,YY=v=>y+(top-v)/(top-bot||1)*ch;
+  const poly=(pts,style)=>{d.lines(pts.slice(1).map((p,i)=>[p[0]-pts[i][0],p[1]-pts[i][1]]),pts[0][0],pts[0][1],[1,1],style,style!='S')};
+  for(let v=bot;v<=top+1;v+=stp){d.setDrawColor(...RU);d.setLineWidth(.15);d.line(cl,YY(v),cl+cw,YY(v));font(7,0,GR);d.text(T(keur(v)),cl-2,YY(v)+1,{align:'right'})}
+  for(let i=0;i<=N;i+=5){font(7,0,GR);d.text(i?'J. '+i:'Kauf',X(i),y+ch+5,{align:'center'})}
+  const wp=Y.map((q,i)=>[X(i),YY(q.wert)]),dp=Y.map((q,i)=>[X(i),YY(Math.min(q.debt,q.wert))]);
+  d.setFillColor(...A);poly([...wp,...dp.slice().reverse()],'F');
+  d.setFillColor(201,201,198);poly([...Y.map((q,i)=>[X(i),YY(q.debt)]),[X(N),YY(0)],[X(0),YY(0)]],'F');
+  d.setDrawColor(...INK);d.setLineWidth(.5);poly(wp,'S');
+  d.setLineWidth(.35);d.setLineDashPattern([1.2,1],0);poly(Y.map((q,i)=>[X(i),YY(q.cum)]),'S');
+  [[+P.bindung,'Zinsbindung'],[R.H,'Verkauf']].forEach(([i,t])=>{if(i>0&&i<=N){d.line(X(i),y,X(i),YY(bot));font(7,0,INK);d.text(t,X(i)+1,y+3)}});
+  d.setLineDashPattern([],0);
+  font(7.5,0,INK);[[Y[N].wert,'Immobilienwert'],[(Y[N].wert+Y[N].debt)/2,'Eigenkapital'],[Y[N].debt,'Restschuld'],[Y[N].cum,'kum. Cashflow']].map(([v,t])=>({py:YY(v),t})).sort((a,b)=>a.py-b.py).forEach((l,i,a)=>{if(i&&l.py-a[i-1].py<3.5)l.py=a[i-1].py+3.5;d.text(l.t,cl+cw+2,l.py+1)});
+  y+=ch+12;
+  head('Objekt und Investition');
+  const obj=[['Wohnfläche',nf0.format(+P.flaeche||0)+' m²'],['Kaufpreis je m²',eur(R.qm)],['Kaltmiete je m²',nf2.format(R.mqm)+' €'],['Bundesland',(LAND[P.land]||LAND.NW)[0]],['Wertsteigerung p.a.',nf1.format(+P.wertst||0)+' %'],['Mietsteigerung p.a.',nf1.format(+P.mietst||0)+' %']];
+  const inv=[['Kaufpreis',eur(R.kp)],['Grunderwerbsteuer',eur(R.nkG)],['Makler',eur(R.nkM)],['Notar & Grundbuch',eur(R.nkN)],['Instandsetzung'+(R.denk&&P.denkBT=='0'?' + Denkmal':''),eur(R.reno+(P.denkBT=='0'?R.denk:0))],['Gesamtinvestition',eur(R.invest)]];
+  const y0=y;
+  [[obj,M],[inv,M+W/2+4]].forEach(([rows,x0])=>{y=y0;rows.forEach(([l,v],i)=>{font(9,i==5&&x0>M,INK);d.text(T(l),x0,y);d.text(T(v),x0+W/2-4,y,{align:'right'});d.setDrawColor(...RU);d.setLineWidth(.15);d.line(x0,y+1.6,x0+W/2-4,y+1.6);y+=5.8})});
+  y+=4;
+  /* page 2 */
+  newPage();
+  head('Finanzierung');
+  table([['Darlehen',.32,'l'],['Betrag',.12],['Zins',.08],['Tilgung',.09],['Tilg.-frei',.09],['Bindung',.09],['Rate/Mon.',.1],['Rest n. Bind.',.11]],
+    [...R.loans.map(l=>[l.name||'Darlehen',eur(+l.betrag||0),nf2.format(+l.zins||0)+' %',nf1.format(+l.tilg||0)+' %',(+l.frei||0)+' J.',(+l.bindung||0)+' J.',eur(l.rate),eur(l.restB)]),['Summe',eur(R.loan),'','','','',eur(R.rate),eur(R.loans.reduce((a,l)=>a+l.restB,0))]],{bold:i=>i==R.loans.length});
+  font(9,0,GR);d.text(T(`Eigenkapital ${eur(R.ek)} (${pct(R.ek/(R.invest||1),0)} der Gesamtinvestition), Beleihung ${pct(R.ltv,0)} des Kaufpreises.`),M,y-1);y+=6;
+  head('Steuerliche Behandlung');
+  const tx=[['AfA-Methode',R.deg?'Degressiv 5 % (§ 7 Abs. 5a), Wechsel zu linear':'Linear '+nf1.format(+P.afa||0)+' %'],['AfA-Bemessungsgrundlage Gebäude',eur(R.afaB)],['Sonder-AfA § 7b',R.s7b?eur(R.sum7b)+' in 4 Jahren':P.s7b=='1'?'Baukostengrenze überschritten':'nicht genutzt'],['Denkmal-AfA § 7i/7h',R.denk?eur(R.denkB)+' über 12 Jahre':'nicht genutzt'],['Instandsetzung (15-%-Regel)',R.reno?(R.ahk?'über 15 %: wird abgeschrieben':'unter 15 %: Sofortabzug'+(R.rv>1?' verteilt auf '+R.rv+' Jahre':'')):'keine'],['Abschreibung Jahr 1',eur(R.y1.afa+R.y1.erh)],['Steuereffekt Jahr 1 (Grenzsteuersatz '+nf0.format(+P.st||0)+' %)',eur(-R.y1.steuer)]];
+  tx.forEach(([l,v])=>{need(6);font(9,0);d.text(T(l),M,y);d.text(T(v),M+W,y,{align:'right'});d.setDrawColor(...RU);d.setLineWidth(.15);d.line(M,y+1.6,M+W,y+1.6);y+=5.8});y+=6;
+  head('Szenarien');
+  table([['Szenario',.34,'l'],['CF n. St. J. 1',.13],['Ø CF J. 1-10',.13],['Restschuld J. '+(+P.bindung),.14],['Vermögen J. '+R.H,.14],['EK-IRR',.12]],
+    S.map(x=>[x.t,eur(x.r.y1.cfn/12),eur(x.r.cf10),eur(x.r.bind.debt),eur(x.r.h.verm),pct(x.r.irr)]),{hl:i=>i==0});
+  /* page 3 */
+  newPage();
+  head('Jahresübersicht');
+  table([['Jahr',.06,'l'],['Miete',.1],['Kosten',.09],['Zinsen',.09],['Tilgung',.09],['Restschuld',.11],['AfA',.09],['Steuer',.09],['CF n. St.',.09],['Vermögen',.11]],
+    R.yrs.map(r=>[String(r.y),eur(r.miete),eur(r.kost),eur(r.zi),eur(r.ti),eur(r.debt),eur(r.afa+r.erh),eur(-r.steuer),eur(r.cfn),eur(r.verm)]),{fs:7.5,rh:5,hl:i=>i+1==+P.bindung||i+1==R.H});
+  need(20);font(7.5,0,GR);const dis=d.splitTextToSize(T('Modellrechnung auf Basis der angegebenen Annahmen; keine Steuer-, Rechts- oder Anlageberatung. Steuer = (Miete - Kosten - Zinsen - AfA - Erhaltungsaufwand) x Grenzsteuersatz, negative Werte sind Erstattungen. Verkauf nach 10 Jahren steuerfrei nach § 23 EStG. Konditionen und Steuersätze vor einer Entscheidung prüfen.'),W);d.text(dis,M,y);
+  foot();
+  return d;
+}
+async function deliver(blob,fn,type,okMsg){
+  if(DL){try{await DL.save({filename:fn,data:blob});toast(okMsg)}catch(e){toast(e&&e.code=='declined'?'Speichern abgebrochen':'Datei konnte nicht gespeichert werden ('+(e&&e.code||'Fehler')+')')}return}
+  const file=new File([blob],fn,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn})}catch(e){}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$('bak').onclick=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');deliver(new Blob([JSON.stringify({app:'immo-investor',v:3,p:P,pf:PF},null,1)],{type:'application/json'}),`Immo-Backup_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`,'application/json','Backup gespeichert')};
+$('bakin').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());const a=Array.isArray(j)?j:j.pf;if(!Array.isArray(a))throw 0;PF=a.filter(o=>o&&typeof o=='object').map(norm);if(j.p&&typeof j.p=='object')P=norm(j.p);fill();persist();render();toast(PF.length+' Objekte aus Backup geladen')}catch(err){toast('Datei ist kein gültiges Backup')}};
+$('pdf').onclick=async()=>{
+  const b=$('pdf');b.disabled=true;b.textContent='Erstelle …';
+  try{
+    await loadPdf();const doc=buildPdf(),blob=doc.output('blob');
+    const fn='Expose_'+(P.name||'Objekt').replace(/[^\wäöüÄÖÜß-]+/g,'_').replace(/_+/g,'_').slice(0,60)+'.pdf';
+    await deliver(blob,fn,'application/pdf','PDF-Exposé gespeichert');
+  }catch(e){toast('PDF-Erstellung fehlgeschlagen');console.error(e)}
+  b.disabled=false;b.textContent='PDF-Exposé';
+};
+if('serviceWorker' in navigator&&window.self===window.top&&/^https?:$/.test(location.protocol)&&!/claude/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+fill();render();
+}
+</script>
+</body>
+</html>

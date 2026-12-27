@@ -1,0 +1,55 @@
+{
+  "kameras": [
+    {
+      "name": "Küche",
+      "url": "rtsp://admin:PASSWORT@192.168.1.50:554/Preview_01_main",
+      "pruefungen": [
+        "handschuhe",
+        "arbeitsflaeche",
+        "boden"
+      ],
+      "besonderheiten": "Heller Fliesenboden mit dunklen Fugen und geriffeltes Metallblech: Fugen und Riffelmuster sind kein Schmutz, Speisereste und Schmutzränder schon. Geschlossene Abfalltonnen sind in Ordnung.",
+      "ausblenden": []
+    },
+    {
+      "name": "Pizzastation",
+      "url": "rtsp://admin:PASSWORT@192.168.1.50:554/Preview_02_main",
+      "pruefungen": [
+        "handschuhe",
+        "arbeitsflaeche",
+        "boden"
+      ],
+      "besonderheiten": "Die Arbeitsplatte ist gesprenkelter Granit, dunkle Punkte gehören zum Stein. Mehl und Zutaten sind während der Zubereitung normal. Der orangefarbene Boden hat Kratzer und Metallschienen.",
+      "ausblenden": []
+    },
+    {
+      "name": "Theke",
+      "url": "rtsp://admin:PASSWORT@192.168.1.50:554/Preview_03_main",
+      "pruefungen": [
+        "arbeitsflaeche",
+        "boden"
+      ],
+      "besonderheiten": "Spülkörbe, Gläser, Tabletts und Flaschen stehen hier normal. Benutzte Lappen im Becken oder auf der Fläche und Reste im Spülbecken sind Verstöße. Der helle Fleck im orangefarbenen Boden ist Abnutzung.",
+      "ausblenden": []
+    },
+    {
+      "name": "Gang",
+      "url": "rtsp://admin:PASSWORT@192.168.1.50:554/Preview_04_main",
+      "pruefungen": [
+        "boden"
+      ],
+      "besonderheiten": "Terrakottafliesen mit dunklen Fugen und Farbunterschieden. Lose Reste und Abfall neben dem Eimer sind Verstöße.",
+      "ausblenden": []
+    }
+  ],
+  "intervall_sekunden": 300,
+  "aktiv_von": "10:00",
+  "aktiv_bis": "23:30",
+  "morgenkontrolle_um": "09:30",
+  "bestaetigungen": 2,
+  "bilder_loeschen_nach_stunden": 72,
+  "verlauf_loeschen_nach_tagen": 90,
+  "ntfy_url": "",
+  "adresse": "0.0.0.0",
+  "port": 8080
+}

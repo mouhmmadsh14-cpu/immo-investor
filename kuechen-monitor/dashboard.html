@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Küchen-Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1719;--karte:#172326;--linie:#2a3a3d;--text:#e9f0ef;--leise:#9bb0ae;--gut:#6fd3c1;--mittel:#f0c75e;--schlecht:#ff8a5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:1100px;margin:auto}
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:28px 0 10px}h3{font-size:16px;margin:0}
+.leise{color:var(--leise);font-size:14px}
+#kameras{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-top:16px}
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:12px;overflow:hidden}
+.innen{padding:14px}
+.zeile{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.wert{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.balken{height:8px;border-radius:4px;background:var(--linie);overflow:hidden;margin:6px 0 12px}
+.balken i{display:block;height:100%}
+.bild{position:relative;background:#000}.bild img,.bild svg{display:block;width:100%}
+.bild svg{position:absolute;inset:0;height:100%}
+.bild rect{fill:#ff8a5c33;stroke:var(--schlecht);stroke-width:2;vector-effect:non-scaling-stroke}
+ul{list-style:none;padding:0;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips li{border:1px solid currentColor;border-radius:6px;padding:2px 8px;font-size:14px}
+.fehler{color:var(--schlecht);margin:0 0 10px}
+.verlauf{width:100%;height:56px;display:block;margin-top:12px}
+#ereignisse li{padding:12px 14px;border-bottom:1px solid var(--linie)}#ereignisse li:last-child{border:0}
+.knoepfe{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--linie);background:none;color:var(--text);cursor:pointer}
+button[aria-pressed=true]{background:var(--gut);color:#0f1719;border-color:var(--gut)}
+button:focus-visible{outline:2px solid var(--gut);outline-offset:2px}
+li .bild{margin-top:10px;max-width:640px}
+</style></head><body><main>
+<header><h1>Küchen-Monitor</h1><span id="stand" class="leise" role="status">Lade …</span></header>
+<section id="kameras"></section>
+<h2>Warnungen</h2><p id="quote" class="leise"></p>
+<ul id="ereignisse" class="karte"></ul>
+</main><script>
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg',offen=new Set();
+function el(tag,attr={},...kinder){const e=document.createElement(tag);for(const[k,v]of Object.entries(attr))k==='onclick'?e.onclick=v:e.setAttribute(k,v);e.append(...kinder);return e}
+function svg(tag,attr){const e=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attr))e.setAttribute(k,v);return e}
+const farbe=w=>w>=85?'var(--gut)':w>=65?'var(--mittel)':'var(--schlecht)';
+const zeit=t=>new Date(t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function bild(src,bereiche,alt){
+  const img=el('img',{alt}),s=svg('svg',{'aria-hidden':'true'});
+  img.onload=()=>{s.setAttribute('viewBox',`0 0 ${img.naturalWidth} ${img.naturalHeight}`);
+    s.replaceChildren(...bereiche.map(b=>svg('rect',{x:b.x1,y:b.y1,width:b.x2-b.x1,height:b.y2-b.y1})))};
+  img.src=src;return el('div',{class:'bild'},img,s)}
+function verlauf(v){
+  const s=svg('svg',{class:'verlauf',viewBox:'0 0 100 100',preserveAspectRatio:'none',role:'img','aria-label':'Sauberkeit der letzten 24 Stunden'});
+  const a=v[0].zeit,d=v.at(-1).zeit-a||1;
+  s.append(svg('polyline',{points:v.map(m=>`${(m.zeit-a)/d*100},${98-m.wert*.96}`).join(' '),fill:'none',stroke:'var(--gut)','stroke-width':2,'vector-effect':'non-scaling-stroke'}));return s}
+function kamera(k,texte){
+  const innen=el('div',{class:'innen'},el('div',{class:'zeile'},el('h3',{},k.name),el('span',{class:'leise'},k.zeit?zeit(k.zeit):'Noch keine Messung')));
+  if(k.fehler)innen.append(el('p',{class:'fehler'},k.fehler));
+  if(k.zeit){
+    const unbekannt=k.wert===null;
+    innen.append(el('div',{class:'zeile'},el('span',{class:'leise'},'Sauberkeit'),el('span',{class:'wert',style:unbekannt?'':'color:'+farbe(k.wert)},unbekannt?'–':k.wert+' %')));
+    if(!unbekannt)innen.append(el('div',{class:'balken'},el('i',{style:`width:${k.wert}%;background:${farbe(k.wert)}`})));
+    innen.append(el('ul',{class:'chips'},...Object.entries(k.befunde).map(([p,b])=>{
+      const t=texte[p],[txt,f]=b.status==='ok'?[t.gut,'--gut']:b.status==='verstoss'?[t.schlecht,'--schlecht']:[t.gut.split(' ')[0]+': nicht erkennbar','--leise'];
+      return el('li',{style:`color:var(${f})`},txt)})));
+    if(k.verlauf.length>1)innen.append(verlauf(k.verlauf),el('span',{class:'leise'},'Letzte 24 Stunden'));
+  }
+  const karte=el('article',{class:'karte'});
+  if(k.bild)karte.append(bild(`/bild/kamera${k.nummer}.jpg?${k.zeit}`,Object.values(k.befunde).flatMap(b=>b.bereiche),'Letztes Bild von '+k.name));
+  karte.append(innen);return karte}
+async function bewerte(id,urteil){
+  try{const r=await fetch(`/api/ereignis/${id}/${urteil}`,{method:'POST',headers:{'X-Kueche':'1'}});if(!r.ok)throw 0;await lade()}
+  catch{gestoert=true;$('stand').textContent='Bewertung nicht gespeichert, bitte erneut versuchen'}}
+function ereignis(e,texte){
+  const li=el('li',{},el('div',{class:'zeile'},el('strong',{style:`color:var(${e.ende?'--gut':'--schlecht'})`},texte[e.pruefung].schlecht),el('span',{class:'leise'},e.ende?'Erledigt '+zeit(e.ende):'Offen')),
+    el('div',{class:'leise'},`${e.kamera}, seit ${zeit(e.beginn)}`));
+  if(e.hinweis)li.append(el('div',{},e.hinweis));
+  const kn=el('div',{class:'knoepfe'});
+  if(e.bild)kn.append(el('button',{'aria-expanded':offen.has(e.id),onclick(){offen.has(e.id)?offen.delete(e.id):offen.add(e.id);zeige()}},offen.has(e.id)?'Bild ausblenden':'Bild ansehen'));
+  for(const[u,t]of[['richtig','Stimmt'],['falsch','Fehlalarm']])kn.append(el('button',{'aria-pressed':e.bewertung===u,onclick:()=>bewerte(e.id,u)},t));
+  li.append(kn);
+  if(e.bild&&offen.has(e.id))li.append(bild(`/bild/ereignis${e.id}.jpg`,e.bereiche,'Bild zur Warnung'));
+  return li}
+let d,alt,gestoert=false;
+function zeige(){
+  const takte=(d.intervall/60).toLocaleString('de-DE',{maximumFractionDigits:1});
+  $('stand').textContent=[!d.intervall?'':d.aktiv?`Aktiv, alle ${takte} Min.`:`Pause, aktiv ${d.zeiten}`,d.kontrolle&&`Morgenkontrolle ${d.kontrolle}`].filter(Boolean).join(' · ');
+  $('kameras').replaceChildren(...d.kameras.map(k=>kamera(k,d.pruefungen)));
+  const b=d.ereignisse.filter(e=>e.bewertung),r=b.filter(e=>e.bewertung==='richtig').length;
+  $('quote').textContent=b.length?`${r} von ${b.length} bewerteten Warnungen waren richtig.`:'Bewerte die Warnungen, dann siehst du, wie zuverlässig das System ist.';
+  $('ereignisse').replaceChildren(...(d.ereignisse.length?d.ereignisse.map(e=>ereignis(e,d.pruefungen)):[el('li',{class:'leise'},'Bisher keine Warnungen.')]))}
+async function lade(){const r=await fetch('/api/status');if(!r.ok)throw 0;const neu=await r.json();const text=JSON.stringify(neu);
+  if(text!==alt||gestoert){alt=text;gestoert=false;d=neu;zeige()}}
+async function takt(){try{await lade()}catch{gestoert=true;$('stand').textContent='Keine Verbindung zum Monitor'}setTimeout(takt,15000)}
+takt();
+</script></body></html>
